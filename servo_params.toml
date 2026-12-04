@@ -4,8 +4,8 @@
 # [servo.Mn] overrides only what was measured on that joint. SI units at the joint output, names carry the unit.
 # Ticks <-> angle (zero, sign) and the calibrated ranges stay in sysid_safety.toml.
 arm = "5B14033257"            # follower serial: a consumer warns if it opened another adapter
-fitted = "2026-11-23"
-source = "fit_electrical + fit_torque on 1795395590, servo_sim replay --fit on 1795303354"
+fitted = "2026-12-04"
+source = "servo_sim.py replay --fit 1795303354_none, model RoboSim 3ce994eccc9102db60db3e94dea4a139216338d1 RoboSim/RobotSources/elrobot/mjcf/elrobot.xml"
 placeholders = ["winding_heat_capacity", "case_heat_capacity", "winding_to_case_k_per_w", "case_to_ambient_k_per_w"]
 
 [default]
@@ -40,15 +40,15 @@ max_temperature_c = 70.0
 [servo.M2]
 # R, Ke*N: fit_electrical 1795395590 (load pose, +-50); Kt*eta*N, friction: fit_torque same run
 resistance_ohm = 4.175
-kt_eta_n = 1.708
-static_friction_nm = 0.258
+kt_eta_n = 2.19
+static_friction_nm = 0.33
 ke_n = 1.63
 
 [servo.M3]
 # R, Ke*N: fit_electrical 1795395590 (load pose, +-50); Kt*eta*N, friction: fit_torque same run
 resistance_ohm = 4.054
-kt_eta_n = 1.619
-static_friction_nm = 0.305
+kt_eta_n = 2.099
+static_friction_nm = 0.395
 ke_n = 1.81
 
 [servo.M4]
