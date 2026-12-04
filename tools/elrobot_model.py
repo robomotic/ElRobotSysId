@@ -2,6 +2,10 @@
 angles with the same mapping as the safety model (src/safety.rs), gravity torques.
 
 Needs `mujoco` (3.x) and numpy. Runs on the laptop (MuJoCo is not installed on the Pi).
+
+ELROBOT_MJCF=<path> uses a MuJoCo model (MJCF) of the same arm instead of the URDF, e.g. a simulator's model with
+other masses: only its bodies (masses, inertias, frames) count. ELROBOT_MODEL_NAME names the model in what the fitters
+write to servo_params.toml (`source`), e.g. its repository and commit; the default is the model file's name.
 """
 import os
 import tempfile
@@ -11,6 +15,8 @@ import numpy as np
 
 URDF = os.path.expanduser(os.environ.get(
     "ELROBOT_URDF", "~/DevOps/norma-core/hardware/elrobot/simulation/elrobot_follower.urdf"))
+MJCF = os.path.expanduser(os.environ.get("ELROBOT_MJCF", "")) or None
+MODEL_NAME = os.environ.get("ELROBOT_MODEL_NAME") or os.path.basename(MJCF or URDF)
 TICKS_PER_REV = 4096.0
 RAD_PER_TICK = 2 * np.pi / TICKS_PER_REV
 # The calibration lives in sysid_safety.toml (issue #5); these are SafetyConfig::default()'s values, used only when
@@ -31,8 +37,10 @@ except (ImportError, OSError, ValueError):
 JOINTS = ["rev_motor_0%d" % (i + 1) for i in range(7)]
 
 
-def load_model(urdf=URDF):
-    """The URDF as a MuJoCo model (meshes from its assets folder)."""
+def load_model(urdf=URDF, mjcf=MJCF):
+    """The URDF as a MuJoCo model (meshes from its assets folder); the MJCF instead when one is given."""
+    if mjcf:
+        return load_mjcf(mjcf)
     u = open(urdf).read().replace('filename="assets/', 'filename="')
     u = u.replace(
         '<robot name="Elrobot" >',
@@ -49,6 +57,19 @@ def load_model(urdf=URDF):
         os.unlink(f.name)
 
 
+def load_mjcf(path):
+    """An MJCF model of the arm, reduced to what the URDF model has: its actuators and equality constraints (e.g. a
+    gripper coupling) are switched off and its joints' friction, armature and damping set to 0, as the URDF has none
+    (ArmSim sets the servo joints' own). The joints must carry the URDF's names, axes and zero pose."""
+    m = mujoco.MjModel.from_xml_path(path)
+    m.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_ACTUATION
+    m.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_EQUALITY
+    m.dof_frictionloss[:] = 0
+    m.dof_armature[:] = 0
+    m.dof_damping[:] = 0
+    return m
+
+
 def ticks_to_q(ticks):
     return np.array([SIGN[i] * (ticks[i] - ZERO[i]) * RAD_PER_TICK for i in range(7)])
 
@@ -60,8 +81,8 @@ def q_to_ticks(q):
 class Arm:
     """Model + data with joint addresses."""
 
-    def __init__(self, urdf=URDF):
-        self.m = load_model(urdf)
+    def __init__(self, urdf=URDF, mjcf=MJCF):
+        self.m = load_model(urdf, mjcf)
         # The URDF's meshes overlap (base <-> Joint_01 by 28 mm, gripper parts): contacts would push the joints apart
         # (a 22-tick jump at t = 0). Self-collision is not part of the servo model, so contacts are off.
         self.m.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_CONTACT

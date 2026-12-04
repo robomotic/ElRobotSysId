@@ -39,7 +39,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import params_file  # noqa: E402
-from elrobot_model import RAD_PER_TICK, Arm, q_to_ticks, read_meta_base  # noqa: E402
+from elrobot_model import MODEL_NAME, RAD_PER_TICK, Arm, q_to_ticks, read_meta_base  # noqa: E402
 
 DT = 0.001
 
@@ -259,7 +259,8 @@ def cmd_replay(a):
             print("--write-params needs --fit: nothing written")
         else:
             vals = p.to_file_values(["kp_duty", "dead_zone", "static_friction"])
-            params_file.update(a.joint, vals, source="servo_sim.py replay --fit %s" % os.path.basename(a.session.rstrip("/")))
+            params_file.update(a.joint, vals, source="servo_sim.py replay --fit %s, model %s" % (
+                os.path.basename(a.session.rstrip("/")), MODEL_NAME))
             print("written to %s [servo.M%d]: %s" % (params_file.PARAMS, a.joint, vals))
     seg = np.array(log["segment"])
     for name in ("step+50", "step-50", "ramp_across", "chirp"):

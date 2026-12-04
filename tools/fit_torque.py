@@ -13,7 +13,8 @@ real gravity load (>= 0.15 N m), e.g. M2 1750 / M3 2100 / M4 2450 (2026-11-23): 
 1.69/1.62/1.84 N m/A and static friction 0.25/0.30/0.41 N m on M2/M3/M4.
 
 Usage:  python3 tools/fit_torque.py sysid_logs/<stamp>_<payload> [--out torque.toml]
-Needs mujoco and numpy (laptop); ELROBOT_URDF overrides the URDF path.
+Needs mujoco and numpy (laptop); ELROBOT_URDF overrides the URDF path, ELROBOT_MJCF fits against an MJCF model's
+masses instead (tools/elrobot_model.py).
 """
 import argparse
 import csv
@@ -24,7 +25,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import params_file  # noqa: E402
-from elrobot_model import Arm, read_meta_base  # noqa: E402
+from elrobot_model import MODEL_NAME, Arm, read_meta_base  # noqa: E402
 
 MIN_TAU = 0.15  # N m of gravity load for a usable estimate
 MIN_DUTY = 0.02  # below: the motor current is taken as ~0 (gearbox holds)
@@ -94,7 +95,8 @@ def main():
         if a.write_params:
             if ok and "lower bound" not in note:
                 vals = {"kt_eta_n": round(k, 3), "static_friction_nm": round(fric, 3)}
-                params_file.update(j, vals, source="fit_torque.py %s" % os.path.basename(a.session.rstrip("/")))
+                params_file.update(j, vals, source="fit_torque.py %s, model %s" % (
+                    os.path.basename(a.session.rstrip("/")), MODEL_NAME))
                 print("     written to servo_params.toml [servo.M%d]: %s" % (j, vals))
             else:
                 print("     M%d not written (%s)" % (j, note or "no estimate"))
