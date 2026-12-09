@@ -118,6 +118,20 @@ def test_values():
         ": " + ", ".join(bad) if bad else ""))
 
 
+def test_servo_config():
+    from make_model import CONFIG_KEYS, servo_config
+    cfg, runs = servo_config()
+    m = mujoco.MjModel.from_xml_path(TORQUE)
+    bad = [k for k in CONFIG_KEYS + ["test_acc"] if m.numeric("config.%s" % k).data[0] != cfg[k]]
+    tid = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_TEXT, "servo_config")
+    text = bytes(m.text_data[m.text_adr[tid]:m.text_adr[tid] + m.text_size[tid]]).decode() if tid >= 0 else ""
+    head = open(URDF_OUT).read(2000)
+    check(not bad and "P 16" in text and "Servo configuration" in head and cfg["p_coef"] == 16 and cfg["max_torque"] == 500,
+          "servo configuration of the %d runs embedded (MJCF numerics + text, URDF header): P %d D %d I %d, Max Torque %d, "
+          "Torque Limit %d, test Acc %d%s" % (len(runs), cfg["p_coef"], cfg["d_coef"], cfg["i_coef"], cfg["max_torque"],
+                                             cfg["torque_limit"], cfg["test_acc"], ": " + ", ".join(bad) if bad else ""))
+
+
 def test_kinematics_and_contacts():
     m = mujoco.MjModel.from_xml_path(TORQUE)
     d = mujoco.MjData(m)

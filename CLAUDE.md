@@ -18,10 +18,12 @@ System identification of the ElRobot follower's ST3215 servos (RoboSim #69, sim2
 - Config: `sysid_safety.toml` (calibrated safety set-up, committed for other users), `servo_params.toml` (fitted
   parameters, `[default]` + `[servo.Mn]`, written by the fitters with `--write-params`).
 - `model/`: generated identified MJCF (torque motors / voltage actuators) and URDF (dynamics, calibrated limits) by
-  tools/make_model.py, validated by tools/test_model.py (19 MuJoCo-based checks incl. held-out replays equal to the
+  tools/make_model.py, validated by tools/test_model.py (20 MuJoCo-based checks incl. held-out replays equal to the
   runtime model; the URDF also passed yourdfpy `validate()`, run by hand in a scratch venv). Regenerate after changing servo_params.toml or sysid_safety.toml; never hand-edit.
   Robot self-collision is off (contype 2 / conaffinity 1): convex hulls overlap in the real folded pose.
-  `ELROBOT_MJCF=<file>` makes tools/elrobot_model.Arm load it.
+  `ELROBOT_MJCF=<file>` makes tools/elrobot_model.Arm load it. make_model.py reads the servo configuration from every
+  run's meta.toml (P 16, D 0, I 0, Max Torque/Torque Limit 500, test Acc 0, …), refuses if servos/runs disagree, and
+  embeds it (MJCF config.* numerics + servo_config text, URDF header); model/README.md tabulates it.
 
 ## State (2026-11-23)
 - Five real runs in `data/sysid_runs/` (wrist ±50; M2–M4 ±25 folded; M7 ±150; M2–M4 ±50 and ±75 at the load pose

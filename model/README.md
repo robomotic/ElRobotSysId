@@ -16,6 +16,35 @@ python3 tools/test_model.py          # validates it
 | `elrobot_follower_identified.urdf` | tools that read URDF only: `<dynamics damping friction>`, calibrated `<limit lower upper>`, `effort` = stall torque at the duty cap, `velocity` = no-load speed at the cap. URDF has no actuator model. |
 | `assets/` | the norma-core meshes (Apache-2.0, `assets/LICENSE-norma-core`). |
 
+## Servo configuration these parameters are valid for
+
+The identified values describe the ST3215s **as they were configured during the sysid runs**, read from every run's
+`meta.toml` (all 8 servos and all 5 runs in [`data/sysid_runs/`](../data/sysid_runs) identical). `make_model.py` refuses
+to generate a model if the runs disagree, and embeds this configuration in the files: MJCF `<custom>` numerics
+`config.<key>` and text `servo_config`, and the URDF header. **If your servos are set differently, the parameters do not
+carry over**: re-run the sysid (LeRobot set-ups, for example, write P 32 / D 32).
+
+| Register (address) | Value during the runs | What it set in the model |
+|---|---|---|
+| P coefficient (EEPROM 0x15) | **16** (Feetech default 32) | `duty_per_tick` ≈ 0.0042 (0.42 % duty per tick of error); scales with P |
+| D, I coefficients (0x16, 0x17) | **0, 0** | no D or I term in the firmware loop model |
+| Max Torque (0x10) and Torque Limit (RAM 0x30) | **500, 500** | `duty_cap` 0.5 → stall torque ≈ 2.4–2.5 N·m at 12.1 V; the blocked-joint stop at 90 % of it |
+| Acceleration (RAM 0x29) | **0 (servo maximum) for the joint under test**; M5–M7 normally rest at 50 (left by PingPongSimBot) and were restored after their tests | step timing (dead time, t63), the replay fits |
+| Goal Speed (RAM 0x2E) | 0 (no speed limit) | step timing |
+| CW / CCW dead zone (0x1A, 0x1B) | 1 / 1 | the effective dead zone is larger: `dead_zone_ticks` ≈ 4 (8 on M5), fitted |
+| Min startup force (0x18) | 16 | part of the measured stiction / dead zone |
+| Mode (0x21) | 0 (position) | |
+| Speed P / velocity I (0x25, 0x27) | 10 / 200 | not part of the model (recorded, not varied) |
+| Protection current (0x1C) | 500 × 6.5 mA = 3.25 A | `protection_current_a` |
+| Overload torque, protection time, protective torque (0x24, 0x23, 0x22) | 25 %, 200 × 10 ms = 2 s, 20 % | `overload_duty`, `protection_time_s`, `protective_duty` |
+| Over-current protection time (0x26) | 200 × 10 ms | |
+| Unload conditions (0x13) | 0x2C (temperature, current, overload) | which protections act |
+| Max temperature (0x0D), voltage limits (0x0E/0x0F) | 70 °C, 4.0–14.0 V | `max_temperature_c` |
+| Supply voltage (measured) | 12.1–12.2 V | `bus_voltage` 12.1 |
+| Model / firmware | 2563, firmware bytes 0 / 9.3 | |
+
+Register meanings and units: [docs/SERVO_MODEL.md §2](../docs/SERVO_MODEL.md#2-registers).
+
 ## What the MJCF files contain
 
 - **Joint dynamics per joint** from `servo_params.toml`: `frictionloss` = the gearbox's static friction, `damping`,
@@ -31,8 +60,9 @@ python3 tools/test_model.py          # validates it
 - **Sensors** `pos_*`, `vel_*`, `frc_*` per servo joint; **keyframes** `level` and `load` (M2 1750 / M3 2100 /
   M4 2450); timestep 1 ms.
 - **`<custom>`**: everything the format can't express, per joint: `M<n>.<servo_params key>` (delay, dead zone, duty per
-  tick, duty cap, R, Ke·N, Kt·η·N, protection, heating…) plus `M<n>.zero_ticks` / `M<n>.sign` (tick ↔ angle), and a
-  `source` text with the commit and fitting provenance.
+  tick, duty cap, R, Ke·N, Kt·η·N, protection, heating…) plus `M<n>.zero_ticks` / `M<n>.sign` (tick ↔ angle); the servo
+  configuration above as `config.<key>` and the `servo_config` text; and a `source` text with the commit and fitting
+  provenance.
 
 Joint angle ↔ servo ticks: `q = sign · (ticks − zero) · 2π/4096` with the `zero`/`sign` of `sysid_safety.toml`.
 
@@ -41,7 +71,8 @@ Joint angle ↔ servo ticks: `q = sign · (ticks − zero) · 2π/4096` with the
 All three files load in MuJoCo; the URDF also passes an independent URDF parser (yourdfpy `validate()`, all meshes,
 forward kinematics). Every joint value and all 190 custom numerics match their sources; keyframes lie inside the
 ranges with no self-contact; a world object collides with the robot; the jaws follow M8 at ∓0.0115 m/rad; the torque
-motor saturates at the stall torque; the voltage actuator gives the DC-motor stall torque and steady speed. Held-out
+motor saturates at the stall torque; the voltage actuator gives the DC-motor stall torque and steady speed; the embedded
+servo configuration matches the runs' `meta.toml`. Held-out
 replays through the torque MJCF equal the runtime-applied model: M3 4.43 / 4.43 and M7 4.04 / 4.04 ticks RMS
 (MJCF / URDF + runtime parameters).
 

@@ -199,7 +199,9 @@ current need the step loop (§7, §8).
 for every joint, `[servo.Mn]` for what was measured on joint n. The fitters write it (`--write-params` on
 `tools/fit_electrical.py`, `tools/fit_torque.py`, `tools/servo_sim.py replay --fit`); `tools/servo_sim.py` and
 `unity/St3215Servo.cs` (`St3215Params.Load`) read it. The calibration (zero, sign, ranges) stays in
-`sysid_safety.toml`. The table below summarises it.
+`sysid_safety.toml`. The table below summarises it. **These values hold for the servo configuration of the runs**
+(P 16, D 0, I 0, Max Torque/Torque Limit 500, Acc 0 during the tests, …): the full list, and what each register set in
+the model, is in [model/README.md](../model/README.md#servo-configuration-these-parameters-are-valid-for).
 
 | Parameter | Value | Source (run) | Notes |
 |---|---|---|---|
