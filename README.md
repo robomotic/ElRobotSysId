@@ -23,6 +23,7 @@ transfer.
 | `docs/SERVO_MODEL.md` | registers, equations, parameters, method, validation, MuJoCo and Unity implementation |
 | `data/sysid_runs/` | the five real-arm runs every result comes from |
 | `servo_params.toml`, `sysid_safety.toml` | fitted servo parameters; calibrated safety set-up (table, ranges, tick→angle, tool spheres) |
+| `model/` | **the identified model files**: MJCF (torque motors for a servo step loop, or voltage actuators), URDF with dynamics and calibrated limits (see [model/README.md](model/README.md)) |
 | `hardware/` | printable stall-test boom for the M8 horn |
 | `docs/videos/`, `docs/stats/`, `docs/plots/` | real-vs-sim videos, validation tables, plots |
 
@@ -179,8 +180,9 @@ Python 3.8+ with numpy; the MuJoCo ones also need `mujoco` (laptop, not the Pi).
 | `tools/servo_sim.py replay <run> --joint N [--fit]` | the MuJoCo servo model replaying a run's goals; fits dead zone and friction; `heat` simulates a loaded hold |
 | `tools/replay_stats.py <run> --joint N [--fit-on <other run>]` | validation statistics (RMS, median, 95 %, max, bias, fit %), per test type; held out with `--fit-on` |
 | `tools/make_replay_video.py <run> --joint N` | real arm vs MuJoCo ghost video |
+| `tools/make_model.py`, `tools/test_model.py` | write `model/` (identified MJCF and URDF) from servo_params.toml and sysid_safety.toml; validate it |
 | `tools/make_stall_boom.py` | the printable stall boom |
-| `tools/test_servo_sim.py`, `tools/test_params_file.py` | checks |
+| `tools/test_servo_sim.py`, `tools/test_params_file.py`, `tools/test_model.py` | checks |
 
 The fitters take `--write-params` to update [`servo_params.toml`](servo_params.toml) (comments are kept). Re-running
 the published analysis, e.g.:

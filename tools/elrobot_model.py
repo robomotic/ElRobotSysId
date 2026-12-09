@@ -60,11 +60,19 @@ def q_to_ticks(q):
 class Arm:
     """Model + data with joint addresses."""
 
-    def __init__(self, urdf=URDF):
-        self.m = load_model(urdf)
-        # The URDF's meshes overlap (base <-> Joint_01 by 28 mm, gripper parts): contacts would push the joints apart
-        # (a 22-tick jump at t = 0). Self-collision is not part of the servo model, so contacts are off.
-        self.m.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_CONTACT
+    def __init__(self, urdf=URDF, mjcf=None):
+        mjcf = mjcf or os.environ.get("ELROBOT_MJCF")
+        if mjcf:
+            # The identified model from tools/make_model.py: its overlapping CAD pairs are excluded from collision, so
+            # contacts stay on (the arm can still touch the world); joint dynamics and limits come from the file.
+            self.m = mujoco.MjModel.from_xml_path(mjcf)
+            self.source = mjcf
+        else:
+            self.m = load_model(urdf)
+            # The URDF's meshes overlap (base <-> Joint_01 by 28 mm, gripper parts): contacts would push the joints
+            # apart (a 22-tick jump at t = 0). Self-collision is not part of the servo model, so contacts are off.
+            self.m.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_CONTACT
+            self.source = urdf
         self.d = mujoco.MjData(self.m)
         self.qadr = np.array([self.m.joint(n).qposadr[0] for n in JOINTS])
         self.dadr = np.array([self.m.joint(n).dofadr[0] for n in JOINTS])

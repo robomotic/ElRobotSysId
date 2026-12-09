@@ -301,6 +301,14 @@ orange, motion ×5).
 - Readings: position, speed, load = duty × 1000, current = |D|·|i| (supply), temperature = T_c.
 - Validation: `replay` replays logged goals (initial joint position from the log), `--fit` grids dead zone × friction.
 
+**Model files.** `tools/make_model.py` writes [`model/`](../model) from the norma-core URDF, `servo_params.toml` and
+`sysid_safety.toml`: an MJCF with torque motors for the step loop (`ELROBOT_MJCF=model/elrobot_follower_identified_torque.xml`
+makes the Python tools use it; held-out replays through it equal the runtime-applied model), an MJCF with the
+voltage actuators of §3.7 for MuJoCo alone, and a URDF with dynamics and calibrated limits. What MJCF can't express
+(delay, dead zone, firmware loop, protection, heating) travels in its `<custom>` fields. Self-collision is off in them:
+with convex hulls the CAD overlaps (gear/jaws, base/first link, and the arm links in the folded pose).
+`tools/test_model.py` validates them. See [model/README.md](../model/README.md).
+
 ---
 
 ## 8. Unity / C# implementation
